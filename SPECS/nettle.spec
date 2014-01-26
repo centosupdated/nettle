@@ -1,12 +1,15 @@
 Name:           nettle
-Version:        2.6
+Version:        2.7.1
 Release:        2%{?dist}
 Summary:        A low-level cryptographic library
 
 Group:          Development/Libraries
 License:        LGPLv2+
 URL:            http://www.lysator.liu.se/~nisse/nettle/
-Source0:        http://www.lysator.liu.se/~nisse/archive/%{name}-%{version}.tar.gz
+Source0:	%{name}-%{version}-hobbled.tar.gz
+#Source0:        http://www.lysator.liu.se/~nisse/archive/%{name}-%{version}.tar.gz
+Patch0:		nettle-2.7.1-remove-ecc-testsuite.patch
+Patch1:		nettle-2.7.1-tmpalloc.patch
 
 BuildRequires:  gmp-devel m4 texinfo-tex texlive-dvips ghostscript
 
@@ -30,13 +33,18 @@ kernel space.
 Nettle is a cryptographic library that is designed to fit easily in more
 or less any context: In crypto toolkits for object-oriented languages
 (C++, Python, Pike, ...), in applications like LSH or GNUPG, or even in
-kernel space.  This package contains kernel headers.
+kernel space.  This package contains the files needed for developing 
+applications with nettle.
 
 
 %prep
 %setup -q
 # Disable -ggdb3 which makes debugedit unhappy
 sed s/ggdb3/g/ -i configure
+sed 's/ecc-192.c//g' -i Makefile.in
+sed 's/ecc-224.c//g' -i Makefile.in
+%patch0 -p1
+%patch1 -p1 -b .tmpalloc
 
 %build
 %configure --enable-shared
@@ -90,6 +98,18 @@ fi
 
 
 %changelog
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 2.7.1-2
+- Mass rebuild 2014-01-24
+
+* Wed Jan 15 2014 Tomáš Mráz <tmraz@redhat.com> - 2.7.1-1
+- Updated to nettle 2.7.1
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 2.6-4
+- Mass rebuild 2013-12-27
+
+* Fri Dec 13 2013 Nikos Mavrogiannopoulos <nmav@redhat.com> - 2.6-3
+- Added patch nettle-tmpalloc.patch (#1033570)
+
 * Wed Feb  6 2013 Tomáš Mráz <tmraz@redhat.com> - 2.6-2
 - nettle includes use gmp.h
 
