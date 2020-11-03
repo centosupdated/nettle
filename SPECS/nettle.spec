@@ -2,7 +2,7 @@
 
 Name:           nettle
 Version:        3.4.1
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        A low-level cryptographic library
 
 Group:          Development/Libraries
@@ -12,6 +12,7 @@ Source0:	%{name}-%{version}-hobbled.tar.xz
 #Source0:        http://www.lysator.liu.se/~nisse/archive/%{name}-%{version}.tar.gz
 Patch0:		nettle-3.3-remove-ecc-testsuite.patch
 Patch1:		nettle-3.4-annocheck.patch
+Patch2:		nettle-3.4.1-enable-intel-cet.patch
 
 BuildRequires:  gcc
 BuildRequires:  gmp-devel, m4
@@ -52,6 +53,7 @@ sed 's/ecc-192.c//g' -i Makefile.in
 sed 's/ecc-224.c//g' -i Makefile.in
 %patch0 -p1
 %patch1 -p1
+%patch2 -p1
 
 %build
 autoreconf -ifv
@@ -124,6 +126,9 @@ fi
 
 
 %changelog
+* Fri May 15 2020 Anderson Sasaki <ansasaki@redhat.com> - 3.4.1-2
+- Enable Intel CET support (#1737542)
+
 * Tue Dec 11 2018 Daiki Ueno <dueno@redhat.com> - 3.4.1-1
 - New upstream release
 
