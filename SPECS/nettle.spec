@@ -1,6 +1,6 @@
 Name:           nettle
 Version:        2.7.1
-Release:        8%{?dist}
+Release:        9%{?dist}
 Summary:        A low-level cryptographic library
 
 Group:          Development/Libraries
@@ -13,6 +13,8 @@ Patch1:		nettle-2.7.1-tmpalloc.patch
 Patch2:		nettle-2.7.1-sha3-fix.patch
 Patch3:		nettle-2.7.1-ecc-cve.patch
 Patch4:		nettle-2.7.1-powm-sec.patch
+# https://lists.lysator.liu.se/pipermail/nettle-bugs/2021/009458.html
+Patch5:		nettle-2.7.1-ecdsa-verify.patch
 
 BuildRequires:  gmp-devel m4 texinfo-tex texlive-dvips ghostscript
 BuildRequires:  fipscheck
@@ -53,6 +55,7 @@ sed 's/ecc-224.c//g' -i Makefile.in
 %patch2 -p1 -b .sha3
 %patch3 -p1 -b .ecc-cve
 %patch4 -p1 -b .powm-sec
+%patch5 -p1 -b .ecdsa-verify
 
 %build
 %configure --enable-shared
@@ -118,6 +121,9 @@ fi
 
 
 %changelog
+* Wed Apr  7 2021 Daiki Ueno <dueno@redhat.com> - 2.7.1-9
+- Port fixes for potential miscalculation in ecdsa_verify (#1943156)
+
 * Mon Aug  8 2016 Nikos Mavrogiannopoulos <nmav@redhat.com> - 2.7.1-8
 - Use a cache-silent version of mpz_powm to prevent cache-timing
   attacks against RSA and DSA in shared VMs. (#1364897,CVE-2016-6489)
