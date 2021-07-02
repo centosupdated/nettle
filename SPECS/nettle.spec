@@ -2,7 +2,7 @@
 
 Name:           nettle
 Version:        3.4.1
-Release:        2%{?dist}
+Release:        5%{?dist}
 Summary:        A low-level cryptographic library
 
 Group:          Development/Libraries
@@ -13,6 +13,10 @@ Source0:	%{name}-%{version}-hobbled.tar.xz
 Patch0:		nettle-3.3-remove-ecc-testsuite.patch
 Patch1:		nettle-3.4-annocheck.patch
 Patch2:		nettle-3.4.1-enable-intel-cet.patch
+# https://lists.lysator.liu.se/pipermail/nettle-bugs/2021/009458.html
+Patch3:		nettle-3.4.1-ecdsa-verify.patch
+Patch4:		nettle-3.4.1-powerpc64-aes-asm.patch
+Patch5:		nettle-3.4.1-powerpc64-ghash-asm.patch
 
 BuildRequires:  gcc
 BuildRequires:  gmp-devel, m4
@@ -54,6 +58,9 @@ sed 's/ecc-224.c//g' -i Makefile.in
 %patch0 -p1
 %patch1 -p1
 %patch2 -p1
+%patch3 -p1
+%patch4 -p1
+%patch5 -p1
 
 %build
 autoreconf -ifv
@@ -126,6 +133,16 @@ fi
 
 
 %changelog
+* Wed Jun 30 2021 Daiki Ueno <dueno@redhat.com> - 3.4.1-5
+- Backport powerpc64 optimization patches from upstream (#1855228)
+  Patch from Christopher M. Riedl.
+
+* Wed Apr  7 2021 Daiki Ueno <dueno@redhat.com> - 3.4.1-4
+- Fix patch application
+
+* Tue Mar 30 2021 Daiki Ueno <dueno@redhat.com> - 3.4.1-3
+- Port fixes for potential miscalculation in ecdsa_verify (#1942925)
+
 * Fri May 15 2020 Anderson Sasaki <ansasaki@redhat.com> - 3.4.1-2
 - Enable Intel CET support (#1737542)
 
