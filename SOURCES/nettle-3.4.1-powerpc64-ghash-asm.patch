@@ -1,7 +1,30 @@
-diff -up ./configure.ac.ghash-asm ./configure.ac
---- ./configure.ac.ghash-asm	2021-06-30 16:04:51.228443240 +0200
-+++ ./configure.ac	2021-06-30 16:04:51.230443230 +0200
-@@ -472,7 +472,7 @@ asm_replace_list="aes-encrypt-internal.a
+diff -up ./configure.ac.ghash ./configure.ac
+--- ./configure.ac.ghash	2021-07-14 14:11:58.126891572 +0200
++++ ./configure.ac	2021-07-14 14:11:58.130891552 +0200
+@@ -211,6 +211,22 @@ AC_C_BIGENDIAN([AC_DEFINE([WORDS_BIGENDI
+ 		ASM_WORDS_BIGENDIAN=yes],
+ 	[ASM_WORDS_BIGENDIAN=no])
+ 
++AC_CACHE_CHECK([for __builtin_bswap64],
++		nettle_cv_c_builtin_bswap64,
++[AC_TRY_LINK([
++#include <stdint.h>
++],[
++uint64_t x = 17;
++uint64_t y = __builtin_bswap64(x);
++],
++nettle_cv_c_builtin_bswap64=yes,
++nettle_cv_c_builtin_bswap64=no)])
++
++AH_TEMPLATE([HAVE_BUILTIN_BSWAP64], [Define if __builtin_bswap64 is available])
++if test "x$nettle_cv_c_builtin_bswap64" = "xyes" ; then
++  AC_DEFINE(HAVE_BUILTIN_BSWAP64)
++fi
++
+ LSH_GCC_ATTRIBUTES
+ 
+ # According to Simon Josefsson, looking for uint32_t and friends in
+@@ -472,7 +488,7 @@ asm_replace_list="aes-encrypt-internal.a
  		sha3-permute.asm umac-nh.asm umac-nh-n.asm machine.m4"
  
  # Assembler files which generate additional object files if they are used.
@@ -10,7 +33,7 @@ diff -up ./configure.ac.ghash-asm ./configure.ac
    aes-encrypt-internal-2.asm aes-decrypt-internal-2.asm memxor-2.asm \
    salsa20-core-internal-2.asm sha1-compress-2.asm sha256-compress-2.asm \
    sha3-permute-2.asm sha512-compress-2.asm \
-@@ -588,6 +588,10 @@ AH_VERBATIM([HAVE_NATIVE],
+@@ -588,6 +604,10 @@ AH_VERBATIM([HAVE_NATIVE],
  #undef HAVE_NATIVE_ecc_384_redc
  #undef HAVE_NATIVE_ecc_521_modp
  #undef HAVE_NATIVE_ecc_521_redc
@@ -21,9 +44,9 @@ diff -up ./configure.ac.ghash-asm ./configure.ac
  #undef HAVE_NATIVE_gcm_hash8
  #undef HAVE_NATIVE_salsa20_core
  #undef HAVE_NATIVE_sha1_compress
-diff -up ./ctr16.c.ghash-asm ./ctr16.c
---- ./ctr16.c.ghash-asm	2021-06-30 16:04:51.230443230 +0200
-+++ ./ctr16.c	2021-06-30 16:04:51.230443230 +0200
+diff -up ./ctr16.c.ghash ./ctr16.c
+--- ./ctr16.c.ghash	2021-07-14 14:11:58.130891552 +0200
++++ ./ctr16.c	2021-07-14 14:11:58.130891552 +0200
 @@ -0,0 +1,106 @@
 +/* ctr16.c
 +
@@ -131,10 +154,10 @@ diff -up ./ctr16.c.ghash-asm ./ctr16.c
 +	}
 +    }
 +}
-diff -up ./ctr.c.ghash-asm ./ctr.c
---- ./ctr.c.ghash-asm	2018-12-04 21:56:05.000000000 +0100
-+++ ./ctr.c	2021-06-30 16:04:51.230443230 +0200
-@@ -41,11 +41,72 @@
+diff -up ./ctr.c.ghash ./ctr.c
+--- ./ctr.c.ghash	2018-12-04 21:56:05.000000000 +0100
++++ ./ctr.c	2021-07-14 14:13:07.714539484 +0200
+@@ -41,11 +41,83 @@
  
  #include "ctr.h"
  
@@ -145,6 +168,17 @@ diff -up ./ctr.c.ghash-asm ./ctr.c
  
 -#define NBLOCKS 4
 +#define MIN(a,b) (((a) < (b)) ? (a) : (b))
++
++/* The 'u64' member has been added in the public header
++   (nettle-types.h).  Check that the alignment is not affected with
++   it using _Static_assert. */
++union nettle_block16_
++{
++  uint8_t b[16];
++  unsigned long w[16 / sizeof(unsigned long)];
++};
++_Static_assert(__alignof(union nettle_block16_) == __alignof(union nettle_block16),
++	       "nettle_block16 alignment should be preserved");
 +
 +static size_t
 +ctr_fill (size_t block_size, uint8_t *ctr, size_t length, uint8_t *buffer)
@@ -208,7 +242,7 @@ diff -up ./ctr.c.ghash-asm ./ctr.c
  
  void
  ctr_crypt(const void *ctx, nettle_cipher_func *f,
-@@ -53,84 +114,64 @@ ctr_crypt(const void *ctx, nettle_cipher
+@@ -53,84 +125,64 @@ ctr_crypt(const void *ctx, nettle_cipher
  	  size_t length, uint8_t *dst,
  	  const uint8_t *src)
  {
@@ -338,9 +372,9 @@ diff -up ./ctr.c.ghash-asm ./ctr.c
  	}
      }
  }
-diff -up ./ctr-internal.h.ghash-asm ./ctr-internal.h
---- ./ctr-internal.h.ghash-asm	2021-06-30 16:04:51.230443230 +0200
-+++ ./ctr-internal.h	2021-06-30 16:04:51.230443230 +0200
+diff -up ./ctr-internal.h.ghash ./ctr-internal.h
+--- ./ctr-internal.h.ghash	2021-07-14 14:11:58.130891552 +0200
++++ ./ctr-internal.h	2021-07-14 14:11:58.130891552 +0200
 @@ -0,0 +1,56 @@
 +/* ctr-internal.h
 +
@@ -398,9 +432,9 @@ diff -up ./ctr-internal.h.ghash-asm ./ctr-internal.h
 +
 +
 +#endif /* NETTLE_CTR_INTERNAL_H_INCLUDED */
-diff -up ./fat-ppc.c.ghash-asm ./fat-ppc.c
---- ./fat-ppc.c.ghash-asm	2021-06-30 16:04:51.228443240 +0200
-+++ ./fat-ppc.c	2021-06-30 16:04:51.230443230 +0200
+diff -up ./fat-ppc.c.ghash ./fat-ppc.c
+--- ./fat-ppc.c.ghash	2021-07-14 14:11:58.126891572 +0200
++++ ./fat-ppc.c	2021-07-14 14:11:58.130891552 +0200
 @@ -49,6 +49,7 @@
  
  #include "aes-internal.h"
@@ -481,9 +515,9 @@ diff -up ./fat-ppc.c.ghash-asm ./fat-ppc.c
 +		 size_t length, const uint8_t *data),
 +		(key, x, length, data))
 +#endif /* GCM_TABLE_BITS == 8 */
-diff -up ./fat-setup.h.ghash-asm ./fat-setup.h
---- ./fat-setup.h.ghash-asm	2018-12-04 21:56:06.000000000 +0100
-+++ ./fat-setup.h	2021-06-30 16:04:51.230443230 +0200
+diff -up ./fat-setup.h.ghash ./fat-setup.h
+--- ./fat-setup.h.ghash	2018-12-04 21:56:06.000000000 +0100
++++ ./fat-setup.h	2021-07-14 14:11:58.130891552 +0200
 @@ -159,6 +159,11 @@ typedef void aes_crypt_internal_func (un
  				      size_t length, uint8_t *dst,
  				      const uint8_t *src);
@@ -496,9 +530,9 @@ diff -up ./fat-setup.h.ghash-asm ./fat-setup.h
  typedef void *(memxor_func)(void *dst, const void *src, size_t n);
  
  typedef void salsa20_core_func (uint32_t *dst, const uint32_t *src, unsigned rounds);
-diff -up ./gcm.c.ghash-asm ./gcm.c
---- ./gcm.c.ghash-asm	2018-12-04 21:56:05.000000000 +0100
-+++ ./gcm.c	2021-06-30 16:04:51.231443225 +0200
+diff -up ./gcm.c.ghash ./gcm.c
+--- ./gcm.c.ghash	2018-12-04 21:56:05.000000000 +0100
++++ ./gcm.c	2021-07-14 14:11:58.131891547 +0200
 @@ -6,8 +6,9 @@
     See also the gcm paper at
     http://www.cryptobarn.com/papers/gcm-spec.pdf.
@@ -847,9 +881,9 @@ diff -up ./gcm.c.ghash-asm ./gcm.c
  
    ctx->data_size += length;
  }
-diff -up ./gcm-internal.h.ghash-asm ./gcm-internal.h
---- ./gcm-internal.h.ghash-asm	2021-06-30 16:04:51.231443225 +0200
-+++ ./gcm-internal.h	2021-06-30 16:04:51.231443225 +0200
+diff -up ./gcm-internal.h.ghash ./gcm-internal.h
+--- ./gcm-internal.h.ghash	2021-07-14 14:11:58.131891547 +0200
++++ ./gcm-internal.h	2021-07-14 14:11:58.131891547 +0200
 @@ -0,0 +1,54 @@
 +/* gcm-internal.h
 +
@@ -905,9 +939,9 @@ diff -up ./gcm-internal.h.ghash-asm ./gcm-internal.h
 +#endif
 +
 +#endif /* NETTLE_GCM_INTERNAL_H_INCLUDED */
-diff -up ./Makefile.in.ghash-asm ./Makefile.in
---- ./Makefile.in.ghash-asm	2021-06-30 16:04:51.227443245 +0200
-+++ ./Makefile.in	2021-06-30 16:04:51.230443230 +0200
+diff -up ./Makefile.in.ghash ./Makefile.in
+--- ./Makefile.in.ghash	2021-07-14 14:11:58.124891582 +0200
++++ ./Makefile.in	2021-07-14 14:11:58.131891547 +0200
 @@ -96,7 +96,7 @@ nettle_SOURCES = aes-decrypt-internal.c
  		 chacha-crypt.c chacha-core-internal.c \
  		 chacha-poly1305.c chacha-poly1305-meta.c \
@@ -926,9 +960,9 @@ diff -up ./Makefile.in.ghash-asm ./Makefile.in
  	gmp-glue.h ecc-internal.h fat-setup.h \
  	mini-gmp.h asm.m4 \
  	nettle.texinfo nettle.info nettle.html nettle.pdf sha-example.c
-diff -up ./nettle-types.h.ghash-asm ./nettle-types.h
---- ./nettle-types.h.ghash-asm	2018-12-04 21:56:06.000000000 +0100
-+++ ./nettle-types.h	2021-06-30 16:06:24.608978492 +0200
+diff -up ./nettle-types.h.ghash ./nettle-types.h
+--- ./nettle-types.h.ghash	2018-12-04 21:56:06.000000000 +0100
++++ ./nettle-types.h	2021-07-14 14:11:58.131891547 +0200
 @@ -48,6 +48,7 @@ union nettle_block16
  {
    uint8_t b[16];
@@ -937,9 +971,9 @@ diff -up ./nettle-types.h.ghash-asm ./nettle-types.h
  };
  
  /* Randomness. Used by key generation and dsa signature creation. */
-diff -up ./powerpc64/fat/gcm-hash.asm.ghash-asm ./powerpc64/fat/gcm-hash.asm
---- ./powerpc64/fat/gcm-hash.asm.ghash-asm	2021-06-30 16:04:51.231443225 +0200
-+++ ./powerpc64/fat/gcm-hash.asm	2021-06-30 16:04:51.231443225 +0200
+diff -up ./powerpc64/fat/gcm-hash.asm.ghash ./powerpc64/fat/gcm-hash.asm
+--- ./powerpc64/fat/gcm-hash.asm.ghash	2021-07-14 14:11:58.131891547 +0200
++++ ./powerpc64/fat/gcm-hash.asm	2021-07-14 14:11:58.131891547 +0200
 @@ -0,0 +1,39 @@
 +C powerpc64/fat/gcm-hash.asm
 +
@@ -980,9 +1014,9 @@ diff -up ./powerpc64/fat/gcm-hash.asm.ghash-asm ./powerpc64/fat/gcm-hash.asm
 +
 +define(<fat_transform>, <$1_ppc64>)
 +include_src(<powerpc64/p8/gcm-hash.asm>)
-diff -up ./powerpc64/p8/gcm-hash.asm.ghash-asm ./powerpc64/p8/gcm-hash.asm
---- ./powerpc64/p8/gcm-hash.asm.ghash-asm	2021-06-30 16:04:51.231443225 +0200
-+++ ./powerpc64/p8/gcm-hash.asm	2021-06-30 16:04:51.231443225 +0200
+diff -up ./powerpc64/p8/gcm-hash.asm.ghash ./powerpc64/p8/gcm-hash.asm
+--- ./powerpc64/p8/gcm-hash.asm.ghash	2021-07-14 14:11:58.131891547 +0200
++++ ./powerpc64/p8/gcm-hash.asm	2021-07-14 14:11:58.131891547 +0200
 @@ -0,0 +1,499 @@
 +C powerpc64/p8/gcm-hash.asm
 +
