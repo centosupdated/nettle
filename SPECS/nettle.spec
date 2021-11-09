@@ -2,7 +2,7 @@
 
 Name:           nettle
 Version:        3.4.1
-Release:        4%{?dist}
+Release:        7%{?dist}
 Summary:        A low-level cryptographic library
 
 Group:          Development/Libraries
@@ -15,6 +15,9 @@ Patch1:		nettle-3.4-annocheck.patch
 Patch2:		nettle-3.4.1-enable-intel-cet.patch
 # https://lists.lysator.liu.se/pipermail/nettle-bugs/2021/009458.html
 Patch3:		nettle-3.4.1-ecdsa-verify.patch
+Patch4:		nettle-3.4.1-powerpc64-aes-asm.patch
+Patch5:		nettle-3.4.1-powerpc64-ghash-asm.patch
+Patch6:		nettle-3.4.1-rsa-decrypt.patch
 
 BuildRequires:  gcc
 BuildRequires:  gmp-devel, m4
@@ -57,6 +60,9 @@ sed 's/ecc-224.c//g' -i Makefile.in
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
+%patch4 -p1
+%patch5 -p1
+%patch6 -p1
 
 %build
 autoreconf -ifv
@@ -129,11 +135,21 @@ fi
 
 
 %changelog
+* Wed Jul 14 2021 Daiki Ueno <dueno@redhat.com> - 3.4.1-7
+- Backport CVE-2021-3580 from upstream 3.7.3 release (#1967990)
+
+* Wed Jul 14 2021 Daiki Ueno <dueno@redhat.com> - 3.4.1-6
+- Enable CTR mode optimization when the block size is 16
+
+* Wed Jun 30 2021 Daiki Ueno <dueno@redhat.com> - 3.4.1-5
+- Backport powerpc64 optimization patches from upstream (#1855228)
+  Patch from Christopher M. Riedl.
+
 * Wed Apr  7 2021 Daiki Ueno <dueno@redhat.com> - 3.4.1-4
 - Fix patch application
 
 * Tue Mar 30 2021 Daiki Ueno <dueno@redhat.com> - 3.4.1-3
-- Port fixes for potential miscalculation in ecdsa_verify (#1942924)
+- Port fixes for potential miscalculation in ecdsa_verify (#1942925)
 
 * Fri May 15 2020 Anderson Sasaki <ansasaki@redhat.com> - 3.4.1-2
 - Enable Intel CET support (#1737542)
